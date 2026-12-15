@@ -1,94 +1,94 @@
 extends RefCounted
 
-func _main() -> Node:
+func _main(face: int = 5, count: int = 10) -> Node:
 	var m: Node = load("res://scenes/main.tscn").instantiate()
 	m._ready()  # SceneTree is not running yet inside the -s runner's _init, so no add_child
+	m.run.bag.clear()
+	for i in count:
+		m.run.bag.append(Die.from_faces([face] as Array[int]))
+	m.wave = m.run.start_wave(m.rng)
 	return m
 
-func _has_total(n: Node) -> bool:
-	if n is Label and n.text.begins_with("Total"):
-		return true
-	for c in n.get_children():
-		if _has_total(c):
-			return true
-	return false
+func _sel(m: Node, n: int) -> void:
+	for i in n:
+		m.toggle(i)
 
-func _drop(m: Node) -> void:
+func _lose_wave(m: Node) -> void:
+	for i in 3:
+		m.toggle(0)
+		m.throw_selected()
+
+func test_win_wave_then_next() -> void:
+	var m := _main()
+	_sel(m, 2)
+	m.throw_selected()
+	T.eq(m.phase, m.Phase.WAVE_END, "wave won")
+	T.eq(m.run.gold, 2, "gold for unused throws")
+	m.next()
+	T.eq(m.phase, m.Phase.WAVE, "next wave")
+	T.eq(m.run.wave_index, 1, "wave index")
+	T.eq(m.wave.dc, 30, "wave 2 dc")
 	m.free()
-
-func test_encounter_loop() -> void:
-	var m := _main()
-	m.assign(0, 0)
-	m.select(1)
-	m.assign(1, 0)
-	m.unassign(1)
-	T.eq(m.assigned[0], 0, "die 0 on check 0")
-	T.eq(m.assigned[1], -1, "die 1 back in hand")
-	m.roll_all()
-	if m.phase == m.Phase.RESULT:
-		T.eq(m.run.encounters_cleared, 1, "cleared counted")
-		m.assign(2, 0)
-		T.eq(m.assigned[2], -1, "no assigning after roll")
-		m.next_encounter()
-		T.eq(m.phase, m.Phase.PLAN, "next starts plan")
-	else:
-		T.ok(m.run.is_down() or m.run.hp > 0, "state sane")
-	_drop(m)
 	T.done()
 
-func test_fail_death_save_game_over_new_run() -> void:
+func test_full_round_then_next_round() -> void:
 	var m := _main()
-	var hp: int = m.run.hp
-	m.roll_all()  # nothing assigned: every check fails
-	T.eq(m.run.hp, maxi(0, hp - 2 * m.enc.checks.size()), "damage per failed check")
-	m.run.take_damage(99)
-	m.phase = m.Phase.PLAN
-	m.roll_all()
-	T.eq(m.phase, m.Phase.DEATH_SAVE, "death save offered")
-	m.rng.seed = 1
+	for w in 3:
+		_sel(m, 5)
+		m.throw_selected()
+		T.eq(m.phase, m.Phase.WAVE_END, "wave %d won" % w)
+		m.next()
+	T.eq(m.phase, m.Phase.ROUND_END, "round end")
+	T.ok(m.run.round_score > 0, "round score")
+	m.next()
+	T.eq(m.phase, m.Phase.WAVE, "next round starts")
+	T.eq(m.run.round_num, 2, "round 2")
+	T.eq(m.wave.dc, 32, "round 2 dc")
+	T.eq(m.run.round_score, 0, "score reset")
+	m.free()
+	T.done()
+
+func test_death_save_continues_round() -> void:
+	var m := _main(3)
+	m.run.hp = 1
+	_lose_wave(m)
+	T.eq(m.phase, m.Phase.DEATH_SAVE, "down")
 	m.do_death_save(0)
-	T.ok(m.phase == m.Phase.RESULT or m.phase == m.Phase.OVER, "save resolved")
-	if m.phase == m.Phase.RESULT:
-		T.eq(m.run.hp, 1, "revived at 1")
-		m.run.take_damage(99)
-		m.phase = m.Phase.PLAN
-		m.roll_all()
-		T.eq(m.phase, m.Phase.OVER, "second down is game over")
-	m.new_run()
-	T.eq(m.run.hp, 10, "new run full hp")
-	T.eq(m.phase, m.Phase.PLAN, "new run plans")
-	_drop(m)
+	T.eq(m.run.hp, 1, "revived")
+	T.eq(m.phase, m.Phase.WAVE_END, "round continues")
+	m.next()
+	T.eq(m.run.wave_index, 1, "same round, next wave")
+	m.free()
 	T.done()
 
-func test_death_save_display_clears() -> void:
-	var m := _main()
-	m.run.bag[0] = Die.from_faces([5, 5, 5])  # always crits, save always succeeds
-	m.run.take_damage(99)
-	m.roll_all()
-	m.do_death_save(0)
-	T.eq(m.save_rolls.size(), 3, "save rolls kept for the result screen")
-	m.next_encounter()
-	T.eq(m.save_rolls.size(), 0, "cleared on next encounter")
-	T.eq(m.save_die, null, "die cleared on next encounter")
-	m.save_rolls.append(5)
-	m.save_die = m.run.bag[0]
-	m.new_run()
-	T.eq(m.save_rolls.size(), 0, "cleared on new run")
-	T.eq(m.save_die, null, "die cleared on new run")
-	_drop(m)
-	T.done()
-
-func test_killing_roll_shown() -> void:
-	var m := _main()
-	m.run.take_damage(99)
-	m.roll_all()
-	T.eq(m.phase, m.Phase.DEATH_SAVE, "death save phase")
-	T.ok(_has_total(m._box), "results shown in death save")
-	m.new_run()
+func test_second_down_is_game_over() -> void:
+	var m := _main(3)
 	m.run.death_save_used = true
-	m.run.take_damage(99)
-	m.roll_all()
-	T.eq(m.phase, m.Phase.OVER, "second down is game over")
-	T.ok(_has_total(m._box), "results shown in game over")
-	_drop(m)
+	m.run.hp = 1
+	_lose_wave(m)
+	T.eq(m.phase, m.Phase.OVER, "game over")
+	m.new_run()
+	T.eq(m.run.round_num, 1, "round 1")
+	T.eq(m.run.wave_index, 0, "wave 0")
+	T.eq(m.run.hp, 10, "full hp")
+	T.eq(m.phase, m.Phase.WAVE, "new run plays")
+	m.free()
+	T.done()
+
+func test_invalid_actions_ignored() -> void:
+	var m := _main()
+	m.throw_selected()
+	T.eq(m.wave.throws_left, 3, "empty throw ignored")
+	m.reroll_selected()
+	T.eq(m.wave.rerolls_left, 2, "empty reroll ignored")
+	_sel(m, 6)
+	m.throw_selected()
+	T.eq(m.wave.throws_left, 3, "6-die throw ignored")
+	m.toggle(99)
+	m.toggle(-1)
+	T.eq(m.selected.size(), 6, "out of range toggle ignored")
+	m.reroll_selected()
+	T.eq(m.wave.rerolls_left, 1, "reroll of 6 allowed")
+	T.eq(m.selected.size(), 0, "selection cleared")
+	m.free()
 	T.done()

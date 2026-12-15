@@ -1,13 +1,11 @@
 class_name RunState extends RefCounted
 
 const MAX_HP := 10
-const FAIL_DAMAGE := 2
 const WAVE_NAMES := ["Wave 1", "Wave 2", "Boss"]
 
 var hp: int = MAX_HP
 var bag: Array[Die] = []
 var death_save_used := false
-var encounters_cleared := 0
 var gold := 0
 var round_num := 1
 var wave_index := 0
