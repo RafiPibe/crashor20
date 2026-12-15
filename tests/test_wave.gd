@@ -11,12 +11,12 @@ func _rng() -> RandomNumberGenerator:
 	r.seed = 7
 	return r
 
-func test_start_draws_seven() -> void:
+func test_start_draws_four() -> void:
 	var bag := _bag(10)
 	var before := bag.duplicate()
 	var w := Wave.start(bag, 20, "w", _rng())
-	T.eq(w.hand.size(), 7, "hand")
-	T.eq(w.draw_pile.size(), 3, "pile")
+	T.eq(w.hand.size(), 4, "hand")
+	T.eq(w.draw_pile.size(), 6, "pile")
 	T.eq(bag.size(), 10, "bag size")
 	T.eq(bag, before, "bag order")
 	T.done()
@@ -35,19 +35,28 @@ func test_throw_scores_and_spends() -> void:
 	T.eq(w.progress, 20, "progress")
 	T.eq(w.throws_left, 2, "throws")
 	T.eq(w.spent.size(), 2, "spent")
-	T.eq(w.hand.size(), 7, "hand")
-	T.eq(w.draw_pile.size(), 1, "pile")
+	T.eq(w.hand.size(), 4, "hand")
+	T.eq(w.draw_pile.size(), 4, "pile")
 	T.done()
 
 func test_invalid_throws_change_nothing() -> void:
 	var rng := _rng()
 	var w := Wave.start(_bag(10), 100, "w", rng)
-	var bad: Array[Array] = [[] as Array[int], [0, 1, 2, 3, 4, 5] as Array[int], [0, 0] as Array[int], [9] as Array[int]]
+	var bad: Array[Array] = [[] as Array[int], [0, 1, 2, 3] as Array[int], [0, 0] as Array[int], [9] as Array[int]]
 	for idx in bad:
 		T.eq(w.throw(idx as Array[int], rng), {}, "empty result")
 	T.eq(w.progress, 0, "progress")
 	T.eq(w.throws_left, 3, "throws")
-	T.eq(w.hand.size(), 7, "hand")
+	T.eq(w.hand.size(), 4, "hand")
+	T.done()
+
+func test_throw_cap() -> void:
+	var rng := _rng()
+	var w := Wave.start(_bag(10), 100, "w", rng)
+	T.eq(w.throw([0, 1, 2, 3] as Array[int], rng), {}, "4 dice refused")
+	T.eq(w.throws_left, 3, "throws")
+	T.ok(not w.throw([0, 1, 2] as Array[int], rng).is_empty(), "3 dice ok")
+	T.eq(w.hand.size(), 4, "refilled")
 	T.done()
 
 func test_wins_on_first_throw() -> void:

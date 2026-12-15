@@ -66,6 +66,16 @@ func test_start_wave_uses_round_dc() -> void:
 	T.eq(w.name, "Boss", "boss name")
 	T.done()
 
+func test_encounters() -> void:
+	var r := RunState.new_run()
+	var titles := ["The Rotten Bridge", "The Drowned Door", "The Warden"]
+	for i in 3:
+		r.wave_index = i
+		var e: Dictionary = r.start_wave(RandomNumberGenerator.new()).encounter
+		T.eq(e.title, titles[i], "title %d" % i)
+		T.ok(ResourceLoader.exists(e.plate), "plate %d" % i)
+	T.done()
+
 func _fixed_bag(r: RunState, face: int) -> void:
 	r.bag.clear()
 	for i in 10:

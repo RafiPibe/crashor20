@@ -2,6 +2,11 @@ class_name RunState extends RefCounted
 
 const MAX_HP := 10
 const WAVE_NAMES := ["Wave 1", "Wave 2", "Boss"]
+const ENCOUNTERS := [
+	{"title": "The Rotten Bridge", "flavor": "A rope bridge sways over a black drop. Cross before the ropes give out.", "caption": "Plate I · The chasm", "plate": "res://assets/plates/bridge.png"},
+	{"title": "The Drowned Door", "flavor": "Brackish water seeps under an iron door. Force it open before the tide comes in.", "caption": "Plate II · The flooded passage", "plate": "res://assets/plates/door.png"},
+	{"title": "The Warden", "flavor": "A hulking jailer bars the last gate. Break him or be broken.", "caption": "Plate III · The Warden's gate", "plate": "res://assets/plates/warden.png"},
+]
 
 var hp: int = MAX_HP
 var bag: Array[Die] = []
@@ -19,7 +24,9 @@ static func new_run() -> RunState:
 
 func start_wave(rng: RandomNumberGenerator) -> Wave:
 	assert(not round_complete())
-	return Wave.start(bag, Rules.wave_dc(round_num, wave_index), WAVE_NAMES[wave_index], rng)
+	var w := Wave.start(bag, Rules.wave_dc(round_num, wave_index), WAVE_NAMES[wave_index], rng)
+	w.encounter = ENCOUNTERS[wave_index]
+	return w
 
 func finish_wave(w: Wave) -> void:
 	assert(w.is_over())

@@ -1,7 +1,7 @@
 class_name Wave extends RefCounted
 
-const HAND_SIZE := 7
-const MAX_THROW := 5
+const HAND_SIZE := 4
+const MAX_THROW := 3
 const THROWS := 3
 const REROLLS := 2
 
@@ -14,6 +14,7 @@ var throws_left := THROWS
 var rerolls_left := REROLLS
 var progress := 0
 var last_throw: Dictionary = {}
+var encounter: Dictionary = {}
 
 static func start(bag: Array[Die], dc_: int, name_: String, rng: RandomNumberGenerator) -> Wave:
 	var w := Wave.new()
