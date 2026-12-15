@@ -111,6 +111,8 @@ func _land(dice: bool) -> void:
 	var stamp := _content.get_node_or_null("Stamp") as Stamp
 	var lt := _content.get_node_or_null("LastThrow")
 	var score := _content.get_node_or_null("LastScore") as Control
+	if not stamp and not (dice and lt):
+		return
 	var t := create_tween()
 	if stamp:
 		stamp.modulate.a = 0
@@ -339,7 +341,7 @@ func _add_strap() -> void:
 	if phase != Phase.WAVE and phase != Phase.WAVE_END:
 		return
 	var n := wave.hand.size()
-	var x := 270 - (n * 52 - 12) / 2
+	var x := 270 - int((n * 52 - 12) / 2.0)
 	for i in n:
 		if selected.has(i):
 			_add(_content, Ink.rect(Vector2.ZERO, Vector2(40, 40), Color.BLACK), Vector2(x + i * 52, 304))

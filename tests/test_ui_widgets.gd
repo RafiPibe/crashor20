@@ -39,6 +39,8 @@ func test_die_tile() -> void:
 
 func test_seal_disabled() -> void:
 	var b := SealButton.new()
+	var sb := b.get_theme_stylebox("normal") as StyleBoxFlat
+	T.ok(sb != null and sb.bg_color == Ink.WAX, "seal wax bg under text")
 	b.disabled = true
 	b.sync_dim()
 	T.ok(is_equal_approx(b.modulate.a, 0.35), "dim")
