@@ -9,6 +9,7 @@ var phase := Phase.WAVE
 var selected: Array[int] = []
 var save_die: Die
 var save_rolls: Array[int] = []
+var busy := false  # true only while a tween runs
 
 func _ready() -> void:
 	rng.randomize()
@@ -26,19 +27,24 @@ func _ready() -> void:
 	new_run()
 
 func new_run() -> void:
+	if busy:
+		return
 	run = RunState.new_run()
 	_start_wave()
 
-func _start_wave() -> void:
+func _start_wave(flip := false) -> void:
 	save_die = null
 	save_rolls.clear()
 	wave = run.start_wave(rng)
 	selected.clear()
 	phase = Phase.WAVE
-	_refresh()
+	if flip and _animate():
+		_flip()
+	else:
+		_refresh()
 
 func toggle(i: int) -> void:
-	if phase != Phase.WAVE or i < 0 or i >= wave.hand.size():
+	if busy or phase != Phase.WAVE or i < 0 or i >= wave.hand.size():
 		return
 	if selected.has(i):
 		selected.erase(i)
@@ -47,7 +53,7 @@ func toggle(i: int) -> void:
 	_refresh()
 
 func throw_selected() -> void:
-	if phase != Phase.WAVE or wave.throw(selected, rng).is_empty():
+	if busy or phase != Phase.WAVE or wave.throw(selected, rng).is_empty():
 		return
 	selected.clear()
 	if wave.is_over():
@@ -59,33 +65,106 @@ func throw_selected() -> void:
 		else:
 			phase = Phase.WAVE_END
 	_refresh()
+	_land(true)
 
 func reroll_selected() -> void:
-	if phase != Phase.WAVE or not wave.reroll(selected, rng):
+	if busy or phase != Phase.WAVE or not wave.reroll(selected, rng):
 		return
 	selected.clear()
 	_refresh()
 
 func next() -> void:
+	if busy:
+		return
 	if phase == Phase.WAVE_END:
 		if run.round_complete():
 			phase = Phase.ROUND_END
 			_refresh()
 		else:
-			_start_wave()
+			_start_wave(true)
 	elif phase == Phase.ROUND_END:
 		run.start_next_round()
-		_start_wave()
+		_start_wave(true)
 
 func do_death_save(bag_index: int) -> void:
-	if phase != Phase.DEATH_SAVE or bag_index < 0 or bag_index >= run.bag.size():
+	if busy or phase != Phase.DEATH_SAVE or bag_index < 0 or bag_index >= run.bag.size():
 		return
 	save_die = run.bag[bag_index]
 	save_rolls = run.death_save(save_die, rng)
 	phase = Phase.OVER if run.is_dead() else Phase.WAVE_END
 	_refresh()
+	_land(false)
+
+# --- motion ---
+
+func _animate() -> bool:
+	return is_inside_tree()
+
+func _play(t: Tween) -> void:
+	busy = true
+	t.finished.connect(func(): busy = false)
+
+# Dice drop in, score fades in, then the stamp slams (if any). Out of tree: nothing to do.
+func _land(dice: bool) -> void:
+	if not _animate():
+		return
+	var stamp := _content.get_node_or_null("Stamp") as Stamp
+	var lt := _content.get_node_or_null("LastThrow")
+	var score := _content.get_node_or_null("LastScore") as Control
+	var t := create_tween()
+	if stamp:
+		stamp.modulate.a = 0
+	if dice and lt:
+		if score:
+			score.modulate.a = 0
+		for i in lt.get_child_count():
+			var d := lt.get_child(i) as Control
+			var y := d.position.y
+			var r := d.rotation_degrees
+			d.position.y = y - 24
+			d.rotation_degrees = r + 20
+			d.modulate.a = 0
+			t.parallel().tween_property(d, "position:y", y, 0.18).set_delay(i * 0.06).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+			t.parallel().tween_property(d, "rotation_degrees", r, 0.18).set_delay(i * 0.06).set_ease(Tween.EASE_OUT)
+			t.parallel().tween_property(d, "modulate:a", 1.0, 0.06).set_delay(i * 0.06)
+		if score:
+			t.tween_property(score, "modulate:a", 1.0, 0.12)
+	if stamp:
+		t.tween_callback(stamp.slam)
+		t.tween_interval(Stamp.SLAM_TIME)
+	_play(t)
+
+func _flip() -> void:
+	var leaf := Node2D.new()
+	var paper := Polygon2D.new()
+	paper.polygon = PackedVector2Array([Vector2(0, 0), Vector2(284, 0), Vector2(284, 256), Vector2(0, 256)])
+	paper.color = Ink.PAPER.darkened(0.08)
+	var shade := Polygon2D.new()
+	shade.polygon = PackedVector2Array([Vector2(-6, 0), Vector2(0, 0), Vector2(0, 256), Vector2(-6, 256)])
+	shade.color = Color(Ink.INK, 0.3)
+	leaf.add_child(paper)
+	leaf.add_child(shade)
+	leaf.position = Vector2(320, 20)
+	add_child(leaf)
+	_leaf = leaf
+	var set_s := func(s: float):
+		if absf(s) < 0.002:
+			s = 0.002  # degenerate polygon draws as an error
+		paper.scale.x = s
+		shade.position.x = 284 * s
+		shade.scale.x = signf(s)
+	var t := create_tween()
+	t.tween_method(set_s, 1.0, 0.0, 0.25).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+	t.tween_callback(_refresh)
+	t.tween_method(set_s, 0.0, -1.0, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	t.tween_callback(func():
+		leaf.queue_free()
+		_leaf = null)
+	_play(t)
 
 # --- display ---
+
+var _leaf: Node2D
 
 var _content: Control
 
@@ -116,6 +195,8 @@ func _refresh() -> void:
 	_content.name = "Content"
 	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_content)
+	if _leaf:
+		move_child(_leaf, -1)
 	var title := wave.encounter.title as String
 	var sub := "Round %d · %s" % [run.round_num, wave.name + " of 3" if wave.name.begins_with("Wave") else wave.name]
 	var flavor := wave.encounter.flavor as String

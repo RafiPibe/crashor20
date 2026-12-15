@@ -211,3 +211,33 @@ func test_wave_end_dims_hand() -> void:
 	T.eq(_n(m, "RerollButton"), null, "no reroll")
 	m.free()
 	T.done()
+
+func test_busy_blocks_input() -> void:
+	var m := _main()
+	m.busy = true
+	m.toggle(0)
+	m.throw_selected()
+	m.reroll_selected()
+	m.next()
+	m.do_death_save(0)
+	T.eq(m.selected.size(), 0, "no selection")
+	T.eq(m.wave.throws_left, 3, "throws kept")
+	T.eq(m.wave.rerolls_left, 2, "rerolls kept")
+	T.eq(m.phase, m.Phase.WAVE, "phase kept")
+	T.eq(m.run.wave_index, 0, "wave kept")
+	m.busy = false
+	m.toggle(0)
+	T.eq(m.selected.size(), 1, "toggle works when idle")
+	m.free()
+	T.done()
+
+func test_out_of_tree_is_instant() -> void:
+	var m := _main()
+	_sel(m, 2)
+	m.throw_selected()
+	T.ok(not m.busy, "idle after throw")
+	m.next()
+	T.ok(not m.busy, "idle after next")
+	T.eq(m.run.wave_index, 1, "advanced")
+	m.free()
+	T.done()

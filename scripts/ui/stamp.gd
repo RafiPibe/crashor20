@@ -1,5 +1,7 @@
 class_name Stamp extends Control
 
+const SLAM_TIME := 0.22
+
 func _init() -> void:
 	size = Vector2(216, 68)
 	pivot_offset = size / 2
@@ -28,3 +30,14 @@ func setup(text: String, color: Color) -> Stamp:
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(l)
 	return self
+
+func slam() -> void:
+	modulate.a = 1
+	scale = Vector2(1.4, 1.4)
+	rotation_degrees = -10
+	var t := create_tween().set_parallel()
+	t.tween_property(self, "scale", Vector2.ONE, 0.12)
+	t.tween_property(self, "rotation_degrees", -8.0, 0.12)
+	t.chain().tween_property(self, "position:x", position.x + 2, 0.025)
+	t.chain().tween_property(self, "position:x", position.x - 2, 0.05)
+	t.chain().tween_property(self, "position:x", position.x, 0.025)
