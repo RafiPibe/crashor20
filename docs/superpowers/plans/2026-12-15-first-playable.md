@@ -155,3 +155,11 @@ Behavior (UI is plain Control nodes, no art):
 - [ ] **Step 3:** Play it via the Godot MCP (`run_project`, `get_debug_output`) or the editor: clear one encounter, fail a check on purpose, reach 0 HP, use the death save, reach game over, start a new run. No errors in debug output.
 - [ ] **Step 4:** Run the test suite again. Expected: all pass.
 - [ ] **Step 5:** Commit `feat: playable encounter loop` and push: `git push -u origin main`.
+
+---
+
+## Deferred to next iteration (from reviews)
+
+- **Before relics:** move roll orchestration (`roll_all`: roll → resolve → damage → phase) and dice assignment out of `scripts/main.gd` into the rules layer (e.g. `Encounter.roll` / `Encounter.resolve`), so relics can hook between roll and resolve.
+- **Shop:** `Die.label()` misleads after face edits (a d6 with a 20 still says "d6"); "remove face" must never leave a die with 0 faces (`roll`/`max_face` crash); decide crit-vs-fumble when the highest face is 1.
+- Test gaps: below-DC-without-fumble in Rules, same-seed determinism for Encounter, empty bag, negative `take_damage`.
