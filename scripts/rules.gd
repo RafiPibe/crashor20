@@ -19,4 +19,4 @@ static func shortfall_damage(dc: int, progress: int) -> int:
 # wave_index: 0 = wave 1, 1 = wave 2, 2 = boss
 static func wave_dc(round_num: int, wave_index: int) -> int:
 	var b := 20 + 12 * (round_num - 1)
-	return [b, b * 3 / 2, b * 2][wave_index]
+	return [b, roundi(b * 1.5), b * 2][wave_index]

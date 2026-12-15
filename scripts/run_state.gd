@@ -18,6 +18,7 @@ static func new_run() -> RunState:
 	return r
 
 func start_wave(rng: RandomNumberGenerator) -> Wave:
+	assert(not round_complete())
 	return Wave.start(bag, Rules.wave_dc(round_num, wave_index), WAVE_NAMES[wave_index], rng)
 
 func finish_wave(w: Wave) -> void:

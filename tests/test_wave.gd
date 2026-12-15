@@ -89,9 +89,9 @@ func test_reroll_empty_pile_keeps_die() -> void:
 	var rng := _rng()
 	var w := Wave.start(_bag(3), 100, "w", rng)
 	var before := w.hand.duplicate()
-	T.ok(w.reroll([0] as Array[int], rng), "ok")
+	T.ok(not w.reroll([0] as Array[int], rng), "refused")
 	T.eq(w.hand, before, "unchanged")
-	T.eq(w.rerolls_left, 1, "left")
+	T.eq(w.rerolls_left, 2, "left")
 	T.done()
 
 func test_empty_hand_ends_wave() -> void:

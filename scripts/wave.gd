@@ -57,12 +57,10 @@ func throw(indices: Array[int], rng: RandomNumberGenerator) -> Dictionary:
 	return last_throw
 
 func reroll(indices: Array[int], _rng: RandomNumberGenerator) -> bool:
-	if is_over() or rerolls_left <= 0 or not _valid(indices):
+	if is_over() or rerolls_left <= 0 or draw_pile.is_empty() or not _valid(indices):
 		return false
 	rerolls_left -= 1
 	for i in indices:
-		if draw_pile.is_empty():
-			continue
 		var old := hand[i]
 		hand[i] = draw_pile.pop_back()
 		draw_pile.push_front(old)

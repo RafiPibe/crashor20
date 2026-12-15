@@ -113,6 +113,7 @@ func _refresh() -> void:
 	_add_last_throw()
 	match phase:
 		Phase.WAVE:
+			_box.add_child(_label("Bag: %d left" % wave.draw_pile.size()))
 			_add_hand()
 		Phase.WAVE_END:
 			_box.add_child(_label("Wave %s. Damage taken: %d. Gold earned: %d." % [
@@ -120,7 +121,7 @@ func _refresh() -> void:
 			_add_save_result()
 			_box.add_child(_button("Next", next))
 		Phase.DEATH_SAVE:
-			_box.add_child(_label("You are down. Sudden death: pick a die, roll 3x, any max face revives you at 1 HP."))
+			_box.add_child(_label("Lost the wave by %d - took %d damage. You are down. Sudden death: pick a die, roll 3x, any max face revives you at 1 HP." % [wave.dc - wave.progress, wave.damage()]))
 			var row := HBoxContainer.new()
 			for i in run.bag.size():
 				row.add_child(_button(run.bag[i].label(), do_death_save.bind(i)))
@@ -153,7 +154,7 @@ func _add_hand() -> void:
 	_box.add_child(hand)
 	var row := HBoxContainer.new()
 	row.add_child(_button("Throw", throw_selected, selected.is_empty() or selected.size() > Wave.MAX_THROW or wave.throws_left == 0))
-	row.add_child(_button("Reroll", reroll_selected, selected.is_empty() or wave.rerolls_left == 0))
+	row.add_child(_button("Reroll", reroll_selected, selected.is_empty() or wave.rerolls_left == 0 or wave.draw_pile.is_empty()))
 	_box.add_child(row)
 
 func _add_save_result() -> void:
