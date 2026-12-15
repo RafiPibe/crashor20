@@ -10,12 +10,13 @@ var selected: Array[int] = []
 var save_die: Die
 var save_rolls: Array[int] = []
 var busy := false  # true only while a tween runs
+const ROLL_TIME := 0.5
 
 func _ready() -> void:
 	rng.randomize()
 	theme = Theme.new()
 	theme.default_font = Ink.font()
-	theme.default_font_size = 12
+	theme.default_font_size = Ink.px(12)
 	_add(self, Ink.rect(Vector2.ZERO, Vector2(640, 360), Ink.DESK), Vector2.ZERO)
 	_add(self, Ink.rect(Vector2(0, 292), Vector2(640, 68), Ink.STRAP), Vector2(0, 292))
 	_add(self, Ink.rect(Vector2.ZERO, Vector2(640, 1), Ink.COVER), Vector2(0, 292))
@@ -119,16 +120,27 @@ func _land(dice: bool) -> void:
 	if dice and lt:
 		if score:
 			score.modulate.a = 0
+		var thrown: Array = wave.last_throw.dice
 		for i in lt.get_child_count():
-			var d := lt.get_child(i) as Control
+			var d := lt.get_child(i) as DieTile
+			var final := d.text
+			var faces: Array[int] = thrown[i].faces
 			var y := d.position.y
 			var r := d.rotation_degrees
-			d.position.y = y - 24
-			d.rotation_degrees = r + 20
+			var delay := i * 0.08
+			# Thrown up from the strap, tumbling, showing random faces until it settles.
+			d.position.y = y + 110
+			d.rotation_degrees = r - 540
 			d.modulate.a = 0
-			t.parallel().tween_property(d, "position:y", y, 0.18).set_delay(i * 0.06).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-			t.parallel().tween_property(d, "rotation_degrees", r, 0.18).set_delay(i * 0.06).set_ease(Tween.EASE_OUT)
-			t.parallel().tween_property(d, "modulate:a", 1.0, 0.06).set_delay(i * 0.06)
+			t.parallel().tween_property(d, "modulate:a", 1.0, 0.05).set_delay(delay)
+			t.parallel().tween_property(d, "position:y", y, ROLL_TIME).set_delay(delay).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			t.parallel().tween_property(d, "rotation_degrees", r, ROLL_TIME).set_delay(delay).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			t.parallel().tween_method(func(k: float):
+				d.text = final if k >= 1.0 else str(faces[posmod(hash(int(k * 12) * 31 + i), faces.size())]),
+				0.0, 1.0, ROLL_TIME).set_delay(delay)
+			if thrown[i].is_crit(int(final)):
+				t.parallel().tween_property(d, "scale", Vector2(1.25, 1.25), 0.06).set_delay(delay + ROLL_TIME)
+				t.parallel().tween_property(d, "scale", Vector2.ONE, 0.1).set_delay(delay + ROLL_TIME + 0.06)
 		if score:
 			t.tween_property(score, "modulate:a", 1.0, 0.12)
 	if stamp:
@@ -179,8 +191,8 @@ func _add(parent: Node, n: Control, pos: Vector2, node_name := "") -> Control:
 	parent.add_child(n)
 	return n
 
-func _txt(text: String, pos: Vector2, size: int, color: Color, bold := false, node_name := "") -> Label:
-	return _add(_content, Ink.label(text, size, color, bold), pos, node_name) as Label
+func _txt(text: String, pos: Vector2, size: int, color: Color, node_name := "") -> Label:
+	return _add(_content, Ink.label(text, size, color), pos, node_name) as Label
 
 func _roll_text(die: Die, v: int, long := true) -> String:
 	if die.is_crit(v):
@@ -208,9 +220,9 @@ func _refresh() -> void:
 	elif phase == Phase.OVER:
 		title = "Reached round %d" % run.round_num
 		flavor = "Score %d" % run.round_score
-	_txt(sub, Vector2(52, 36), 8, Ink.MUTED, false, "Header")
-	_txt(title, Vector2(52, 48), 24, Ink.INK, true, "Title")
-	var fl := _txt(flavor, Vector2(52, 80), 12, Ink.INK2, false, "Flavor")
+	_txt(sub, Vector2(52, 36), 8, Ink.MUTED, "Header")
+	_txt(title, Vector2(52, 48), 24, Ink.INK, "Title")
+	var fl := _txt(flavor, Vector2(52, 80), 12, Ink.INK2, "Flavor")
 	fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fl.custom_minimum_size.x = 244
 	fl.size.x = 244
@@ -224,10 +236,10 @@ func _refresh() -> void:
 func _add_progress() -> void:
 	_add(_content, Ink.rect(Vector2.ZERO, Vector2(244, 1), Ink.HAIRLINE), Vector2(52, 124))
 	_txt("Difficulty", Vector2(52, 136), 8, Ink.MUTED)
-	_txt("DC %d" % wave.dc, Vector2(52, 144), 32, Ink.WAX, true, "DC")
+	_txt("DC %d" % wave.dc, Vector2(52, 144), 32, Ink.WAX, "DC")
 	_txt("Progress", Vector2(180, 136), 8, Ink.MUTED)
-	var p := _txt(str(wave.progress), Vector2(180, 144), 32, Ink.INK, true, "Progress")
-	var w := Ink.font(true).get_string_size(p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
+	var p := _txt(str(wave.progress), Vector2(180, 144), 32, Ink.INK, "Progress")
+	var w := Ink.font().get_string_size(p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, Ink.px(32)).x
 	_txt("/ %d" % wave.dc, Vector2(180 + w + 6, 158), 16, Ink.MUTED)
 	var t := Tally.new()
 	t.set_progress(wave.progress, wave.dc)
@@ -251,17 +263,17 @@ func _add_stats() -> void:
 		for x in 7:
 			if heart[y][x] == 1:
 				_add(_content, Ink.rect(Vector2.ZERO, Vector2(1, 1), Ink.HEALTH), Vector2(180 + x, 243 + y))
-	_txt("%d/%d" % [run.hp, RunState.MAX_HP], Vector2(192, 240), 12, Ink.INK, true)
+	_txt("%d/%d" % [run.hp, RunState.MAX_HP], Vector2(192, 240), 12, Ink.INK)
 	var coin := Panel.new()
 	coin.size = Vector2(8, 8)
 	var cs := Ink.box(Ink.COIN)
 	cs.set_corner_radius_all(4)
 	coin.add_theme_stylebox_override("panel", cs)
 	_add(_content, coin, Vector2(244, 242))
-	_txt(str(run.gold), Vector2(256, 240), 12, Ink.INK, true)
+	_txt(str(run.gold), Vector2(256, 240), 12, Ink.INK)
 
 func _add_right_page() -> void:
-	_txt(wave.encounter.caption as String, Vector2(344, 36), 8, Ink.MUTED, false, "Caption")
+	_txt(wave.encounter.caption as String, Vector2(344, 36), 8, Ink.MUTED, "Caption")
 	_add(_content, Ink.rect(Vector2.ZERO, Vector2(244, 124), Ink.INK), Vector2(344, 48))
 	var plate := TextureRect.new()
 	plate.texture = load(wave.encounter.plate as String)
@@ -270,7 +282,7 @@ func _add_right_page() -> void:
 	plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_add(_content, plate, Vector2(348, 52), "Plate")
 	if phase == Phase.DEATH_SAVE:
-		var h := _txt("Sudden death. Pick a die and roll it 3 times. Any max face revives you at 1 health.", Vector2(344, 184), 12, Ink.INK2, false, "Hint")
+		var h := _txt("Sudden death. Pick a die and roll it 3 times. Any max face revives you at 1 health.", Vector2(344, 184), 12, Ink.INK2, "Hint")
 		h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		h.custom_minimum_size.x = 244
 		h.size.x = 244
@@ -278,7 +290,7 @@ func _add_right_page() -> void:
 	var t := wave.last_throw
 	if t.is_empty():
 		if phase == Phase.WAVE:
-			_txt("Pick up to %d dice and throw." % Wave.MAX_THROW, Vector2(344, 200), 12, Ink.INK2, false, "Hint")
+			_txt("Pick up to %d dice and throw." % Wave.MAX_THROW, Vector2(344, 200), 12, Ink.INK2, "Hint")
 	else:
 		_txt("Last throw", Vector2(344, 184), 8, Ink.MUTED)
 		var lt := _add(_content, Control.new(), Vector2(344, 200), "LastThrow")
@@ -288,11 +300,11 @@ func _add_right_page() -> void:
 			d.rotation_degrees = -6 if i % 2 == 0 else 8
 			_add(lt, d, Vector2(i * 48, 0))
 			var crit: bool = t.dice[i].is_crit(t.rolls[i])
-			_txt(_roll_text(t.dice[i], t.rolls[i], false), Vector2(344 + i * 48, 244), 8, Ink.WAX if crit else Ink.MUTED)
-		_txt("+%d" % t.score, Vector2(504, 200), 32, Ink.INK, true, "LastScore")
+			_txt(_roll_text(t.dice[i], t.rolls[i], false), Vector2(344 + i * 48, 244), 8, Ink.WAX if crit else Ink.MUTED, "DieLabel%d" % i)
+		_txt("+%d" % t.score, Vector2(504, 200), 32, Ink.INK, "LastScore")
 		_txt("added to progress", Vector2(504, 236), 8, Ink.MUTED)
 	if _outcome_text() != "":
-		_txt(_outcome_text(), Vector2(344, 262), 12, Ink.COIN if wave.is_won() else Ink.HEALTH, false, "Reward")
+		_txt(_outcome_text(), Vector2(344, 262), 12, Ink.COIN if wave.is_won() else Ink.HEALTH, "Reward")
 
 func _outcome_text() -> String:
 	if phase != Phase.WAVE_END:
@@ -313,7 +325,7 @@ func _add_stamp_and_save() -> void:
 		var parts: Array[String] = []
 		for v in save_rolls:
 			parts.append(_roll_text(save_die, v))
-		_txt("Death save %s: %s" % [save_die.label(), ", ".join(parts)], Vector2(52, 260), 8, Ink.INK2, false, "SaveResult")
+		_txt("Death save %s: %s" % [save_die.label(), ", ".join(parts)], Vector2(52, 260), 8, Ink.INK2, "SaveResult")
 
 func _add_strap() -> void:
 	if phase == Phase.DEATH_SAVE:
@@ -369,5 +381,5 @@ func _add_strap() -> void:
 		rr.add_theme_color_override(c, Ink.HAIRLINE)
 	rr.pressed.connect(reroll_selected)
 	_add(_content, rr, Vector2(528, 318), "RerollButton")
-	var w := Ink.font().get_string_size("Reroll", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	var w := Ink.font().get_string_size("Reroll", HORIZONTAL_ALIGNMENT_LEFT, -1, Ink.px(12)).x
 	_add(rr, Ink.rect(Vector2.ZERO, Vector2(w, 1), Ink.HAIRLINE), Vector2(8, 22))

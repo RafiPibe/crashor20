@@ -18,23 +18,28 @@ const WAX_RIM := Color("#6e1f1b")
 const HEALTH := Color("#8a4a3a")
 const COIN := Color("#b08a2a")
 
-static var _regular: FontFile
-static var _bold: FontVariation
+static var _font: FontFile
 
-static func font(bold := false) -> Font:
-	if _regular == null:
-		_regular = load("res://assets/fonts/PixelifySans.ttf")
-		_regular.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-		_bold = FontVariation.new()
-		_bold.base_font = _regular
-		_bold.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 700}
-	return _bold if bold else _regular
+# Micro 5 is drawn on an 11px grid: only multiples of 11 render crisp.
+static func font() -> Font:
+	if _font == null:
+		_font = load("res://assets/fonts/Micro5-Regular.ttf")
+		_font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	return _font
 
-static func label(text: String, size: int, color: Color, bold := false) -> Label:
+# Maps the spec's design sizes (8/12/16/24/32/40) to the font's crisp sizes.
+static func px(design: int) -> int:
+	if design <= 12:
+		return 11
+	if design <= 24:
+		return 22
+	return 33 if design <= 32 else 44
+
+static func label(text: String, size: int, color: Color) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_override("font", font(bold))
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_override("font", font())
+	l.add_theme_font_size_override("font_size", px(size))
 	l.add_theme_color_override("font_color", color)
 	return l
 

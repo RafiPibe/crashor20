@@ -32,5 +32,5 @@ func _draw() -> void:
 	if m.unit > 1:
 		var f := Ink.font()
 		var t := "1 mark = %d" % m.unit
-		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-		draw_string(f, Vector2(size.x - w, size.y + 4), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Ink.MUTED)
+		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, Ink.px(8)).x
+		draw_string(f, Vector2(size.x - w, size.y + 4), t, HORIZONTAL_ALIGNMENT_LEFT, -1, Ink.px(8), Ink.MUTED)

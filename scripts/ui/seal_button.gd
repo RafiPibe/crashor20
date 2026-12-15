@@ -9,8 +9,8 @@ func _init() -> void:
 	for n in ["normal", "hover", "pressed", "disabled"]:
 		add_theme_stylebox_override(n, wax)
 	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	add_theme_font_override("font", Ink.font(true))
-	add_theme_font_size_override("font_size", 12)
+	add_theme_font_override("font", Ink.font())
+	add_theme_font_size_override("font_size", Ink.px(12))
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color"]:
 		add_theme_color_override(c, Ink.FACE)
 

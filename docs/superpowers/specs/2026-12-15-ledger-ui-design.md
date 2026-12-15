@@ -20,7 +20,7 @@ Each wave slot has one fixed encounter for now:
 
 ## Rendering
 - Native 640×360, window 1280×720, stretch mode `viewport`, aspect `keep`, integer scaling, nearest filtering.
-- One font: Pixelify Sans (OFL, `assets/fonts/`), no antialiasing. Sizes 8/12/16/24/32 only; bold = `wght` 700. Normal case, no tracking.
+- One font: Micro 5 (OFL, `assets/fonts/`), no antialiasing. It is drawn on an 11px grid, so design sizes map to crisp sizes: 8/12 → 11, 16/24 → 22, 32 → 33, 40 → 44 (`Ink.px`). Replaced Pixelify Sans, whose off-grid outlines made 2 and 8 look alike at small sizes. Normal case, no tracking.
 - Square corners, 4px grid.
 
 ## Palette
@@ -46,7 +46,7 @@ Groups of five: four 2×14 verticals 5px apart plus a 2px diagonal slash; groups
 Stamp: 216×68, 4px border + 1px inner border inset 8px, bold 40 text, translucent paper fill `#e9dcbfd9`, rotated −8°, centred on the left page.
 
 ## Motion
-- Dice land: each rolled die drops from 24px above with extra rotation, 0.18s ease-out, 0.06s stagger; the score fades in after the last die.
+- Dice roll: each rolled die is thrown up from the strap (110px below), spins 540° to rest and bounces in over 0.5s (0.08s stagger), its face flicking through random faces of that die until it settles on the real roll; a crit pops to 1.25× and back. The score fades in after the last die.
 - Stamp slam: scale 1.4 → 1.0 in 0.12s (no bounce), rotation −10° → −8°, then a 2px shake for 0.1s.
 - Page flip (on `next()` into a new wave or round): a paper leaf hinged at the gutter (x=320) scales x from 1 to −1 over 0.5s ease-in-out with a shadow strip following its edge; page contents swap at the midpoint.
 - Input is ignored while an animation plays. Out of the scene tree (tests) everything is instant.

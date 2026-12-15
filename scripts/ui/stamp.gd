@@ -23,7 +23,7 @@ func setup(text: String, color: Color) -> Stamp:
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inner.add_theme_stylebox_override("panel", Ink.box(Color(0, 0, 0, 0), color, 1))
 	add_child(inner)
-	var l := Ink.label(text, 40, color, true)
+	var l := Ink.label(text, 40, color)
 	l.name = "Text"
 	l.size = size
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

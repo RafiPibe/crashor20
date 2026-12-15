@@ -138,6 +138,7 @@ func test_after_throw() -> void:
 	T.eq(_n(m, "Progress").text, "10", "progress")
 	T.eq([_n(m, "Tally").progress, _n(m, "Tally").dc], [10, 20], "tally state")
 	T.eq(_n(m, "LastThrow").get_child_count(), 1, "one rolled die")
+	T.eq(_n(m, "DieLabel0").text, "d1 · crit ×2", "die label under the roll")
 	m.free()
 	T.done()
 

@@ -17,10 +17,9 @@ func test_tally_fits() -> void:
 	T.done()
 
 func test_font() -> void:
-	T.ok(Ink.font() != null, "font")
-	var b := Ink.font(true)
-	T.ok(b is FontVariation, "bold variation")
-	T.eq(b.base_font.antialiasing, TextServer.FONT_ANTIALIASING_NONE, "no aa")
+	var f := Ink.font() as FontFile
+	T.eq(f.antialiasing, TextServer.FONT_ANTIALIASING_NONE, "no aa")
+	T.eq([Ink.px(8), Ink.px(12), Ink.px(16), Ink.px(24), Ink.px(32), Ink.px(40)], [11, 11, 22, 22, 33, 44], "crisp sizes")
 	T.done()
 
 func test_stamp() -> void:
