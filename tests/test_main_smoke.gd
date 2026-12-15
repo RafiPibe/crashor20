@@ -5,6 +5,14 @@ func _main() -> Node:
 	m._ready()  # SceneTree is not running yet inside the -s runner's _init, so no add_child
 	return m
 
+func _has_total(n: Node) -> bool:
+	if n is Label and n.text.begins_with("Total"):
+		return true
+	for c in n.get_children():
+		if _has_total(c):
+			return true
+	return false
+
 func _drop(m: Node) -> void:
 	m.free()
 
@@ -67,5 +75,20 @@ func test_death_save_display_clears() -> void:
 	m.new_run()
 	T.eq(m.save_rolls.size(), 0, "cleared on new run")
 	T.eq(m.save_die, null, "die cleared on new run")
+	_drop(m)
+	T.done()
+
+func test_killing_roll_shown() -> void:
+	var m := _main()
+	m.run.take_damage(99)
+	m.roll_all()
+	T.eq(m.phase, m.Phase.DEATH_SAVE, "death save phase")
+	T.ok(_has_total(m._box), "results shown in death save")
+	m.new_run()
+	m.run.death_save_used = true
+	m.run.take_damage(99)
+	m.roll_all()
+	T.eq(m.phase, m.Phase.OVER, "second down is game over")
+	T.ok(_has_total(m._box), "results shown in game over")
 	_drop(m)
 	T.done()

@@ -53,7 +53,7 @@ func select(die_index: int) -> void:
 	_refresh()
 
 func assign(die_index: int, check_index: int) -> void:
-	if phase != Phase.PLAN or assigned[die_index] != -1:
+	if phase != Phase.PLAN or die_index < 0 or die_index >= assigned.size() or check_index < 0 or check_index >= enc.checks.size() or assigned[die_index] != -1:
 		return
 	assigned[die_index] = check_index
 	selected = -1
@@ -126,10 +126,15 @@ func _refresh() -> void:
 	for c in _box.get_children():
 		c.queue_free()
 		_box.remove_child(c)
-	_box.add_child(_label("HP %d/%d     Encounters cleared: %d" % [run.hp, RunState.MAX_HP, run.encounters_cleared], 28))
+	_box.add_child(_label("HP %d/%d     Survived: %d" % [run.hp, RunState.MAX_HP, run.encounters_cleared], 28))
+	var checks := HBoxContainer.new()
+	checks.add_theme_constant_override("separation", 16)
+	for c in enc.checks.size():
+		checks.add_child(_check_panel(c))
+	_box.add_child(checks)
 	if phase == Phase.OVER:
 		_box.add_child(_label("GAME OVER", 40))
-		_box.add_child(_label("Encounters cleared: %d" % run.encounters_cleared))
+		_box.add_child(_label("Survived: %d" % run.encounters_cleared))
 		_add_save_result()
 		_box.add_child(_button("New run", new_run))
 		return
@@ -140,11 +145,6 @@ func _refresh() -> void:
 			row.add_child(_button(run.bag[i].label(), do_death_save.bind(i)))
 		_box.add_child(row)
 		return
-	var checks := HBoxContainer.new()
-	checks.add_theme_constant_override("separation", 16)
-	for c in enc.checks.size():
-		checks.add_child(_check_panel(c))
-	_box.add_child(checks)
 	_box.add_child(_label("Hand (click a die, then a check)"))
 	var hand := HBoxContainer.new()
 	for i in enc.hand.size():
@@ -169,7 +169,7 @@ func _add_save_result() -> void:
 func _check_panel(c: int) -> Control:
 	var chk: Dictionary = enc.checks[c]
 	var p := PanelContainer.new()
-	p.custom_minimum_size = Vector2(380, 200)
+	p.custom_minimum_size = Vector2(340, 200)
 	var v := VBoxContainer.new()
 	p.add_child(v)
 	v.add_child(_label("%s (%s)  DC %d" % [chk.name, chk.stat, chk.dc]))
