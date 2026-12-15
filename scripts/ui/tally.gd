@@ -8,6 +8,7 @@ static func marks(progress: int, dc: int) -> Dictionary:
 	return {unit = unit, total = ceili(dc / float(unit)), inked = mini(progress, dc) / unit}
 
 func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(244, 24)
 	size = Vector2(244, 24)
 

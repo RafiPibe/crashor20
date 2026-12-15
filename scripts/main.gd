@@ -9,18 +9,20 @@ var phase := Phase.WAVE
 var selected: Array[int] = []
 var save_die: Die
 var save_rolls: Array[int] = []
-var _box: VBoxContainer
 
 func _ready() -> void:
 	rng.randomize()
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for s in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + s, 24)
-	add_child(margin)
-	_box = VBoxContainer.new()
-	_box.add_theme_constant_override("separation", 14)
-	margin.add_child(_box)
+	theme = Theme.new()
+	theme.default_font = Ink.font()
+	theme.default_font_size = 12
+	_add(self, Ink.rect(Vector2.ZERO, Vector2(640, 360), Ink.DESK), Vector2.ZERO)
+	_add(self, Ink.rect(Vector2(0, 292), Vector2(640, 68), Ink.STRAP), Vector2(0, 292))
+	_add(self, Ink.rect(Vector2.ZERO, Vector2(640, 1), Ink.COVER), Vector2(0, 292))
+	_add(self, Ink.rect(Vector2.ZERO, Vector2(592, 272), Color.BLACK), Vector2(28, 16))
+	_add(self, Ink.rect(Vector2.ZERO, Vector2(592, 272), Ink.COVER_RIM), Vector2(24, 12))
+	_add(self, Ink.rect(Vector2.ZERO, Vector2(588, 268), Ink.COVER), Vector2(26, 14))
+	for r in [[32, 284, Ink.PAPER], [324, 284, Ink.PAPER], [312, 16, Ink.GUTTER], [319, 2, Ink.FOLD]]:
+		_add(self, Ink.rect(Vector2.ZERO, Vector2(r[1], 256), r[2]), Vector2(r[0], 20))
 	new_run()
 
 func new_run() -> void:
@@ -85,82 +87,200 @@ func do_death_save(bag_index: int) -> void:
 
 # --- display ---
 
-func _label(text: String, size := 22) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	return l
+var _content: Control
 
-func _button(text: String, cb: Callable, disabled := false) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.disabled = disabled
-	b.add_theme_font_size_override("font_size", 22)
-	b.custom_minimum_size = Vector2(110, 52)
-	b.pressed.connect(cb)
-	return b
+func _add(parent: Node, n: Control, pos: Vector2, node_name := "") -> Control:
+	n.position = pos
+	if not n is BaseButton:
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if node_name != "":
+		n.name = node_name
+	parent.add_child(n)
+	return n
 
-func _roll_text(die: Die, v: int) -> String:
-	var tag := " CRIT" if die.is_crit(v) else (" FUMBLE" if die.is_fumble(v) else "")
-	return "%s: %d%s" % [die.label(), v, tag]
+func _txt(text: String, pos: Vector2, size: int, color: Color, bold := false, node_name := "") -> Label:
+	return _add(_content, Ink.label(text, size, color, bold), pos, node_name) as Label
+
+func _roll_text(die: Die, v: int, long := true) -> String:
+	if die.is_crit(v):
+		return "%d crit" % v if long else "%s · crit ×2" % die.label()
+	if die.is_fumble(v):
+		return "%d fumble" % v if long else "%s · fumble" % die.label()
+	return str(v) if long else die.label()
 
 func _refresh() -> void:
-	for c in _box.get_children():
-		c.queue_free()
-		_box.remove_child(c)
-	_box.add_child(_label("Round %d · %s · DC %d     Progress %d / %d     Throws %d · Rerolls %d     HP %d/%d     Gold %d" % [
-		run.round_num, wave.name, wave.dc, wave.progress, wave.dc, wave.throws_left, wave.rerolls_left, run.hp, RunState.MAX_HP, run.gold], 24))
-	_add_last_throw()
-	match phase:
-		Phase.WAVE:
-			_box.add_child(_label("Bag: %d left" % wave.draw_pile.size()))
-			_add_hand()
-		Phase.WAVE_END:
-			_box.add_child(_label("Wave %s. Damage taken: %d. Gold earned: %d." % [
-				"WON" if wave.is_won() else "LOST", wave.damage(), wave.gold()], 28))
-			_add_save_result()
-			_box.add_child(_button("Next", next))
-		Phase.DEATH_SAVE:
-			_box.add_child(_label("Lost the wave by %d - took %d damage. You are down. Sudden death: pick a die, roll 3x, any max face revives you at 1 HP." % [wave.dc - wave.progress, wave.damage()]))
-			var row := HBoxContainer.new()
-			for i in run.bag.size():
-				row.add_child(_button(run.bag[i].label(), do_death_save.bind(i)))
-			_box.add_child(row)
-		Phase.ROUND_END:
-			_box.add_child(_label("Round %d complete. Round score: %d. Gold: %d." % [run.round_num, run.round_score, run.gold], 28))
-			_box.add_child(_button("Next round", next))
-		Phase.OVER:
-			_box.add_child(_label("GAME OVER", 40))
-			_box.add_child(_label("Reached round %d. Round score: %d." % [run.round_num, run.round_score]))
-			_add_save_result()
-			_box.add_child(_button("New run", new_run))
+	if _content:
+		remove_child(_content)
+		_content.queue_free()  # freed at once would hit the button mid-signal
+	_content = Control.new()
+	_content.name = "Content"
+	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_content)
+	var title := wave.encounter.title as String
+	var sub := "Round %d · %s" % [run.round_num, wave.name + " of 3" if wave.name.begins_with("Wave") else wave.name]
+	var flavor := wave.encounter.flavor as String
+	if phase == Phase.ROUND_END:
+		title = "Round %d complete" % run.round_num
+		flavor = "Score %d\nGold %d" % [run.round_score, run.gold]
+	elif phase == Phase.OVER:
+		title = "Reached round %d" % run.round_num
+		flavor = "Score %d" % run.round_score
+	_txt(sub, Vector2(52, 36), 8, Ink.MUTED, false, "Header")
+	_txt(title, Vector2(52, 48), 24, Ink.INK, true, "Title")
+	var fl := _txt(flavor, Vector2(52, 80), 12, Ink.INK2, false, "Flavor")
+	fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fl.custom_minimum_size.x = 244
+	fl.size.x = 244
+	if phase == Phase.WAVE or phase == Phase.WAVE_END or phase == Phase.DEATH_SAVE:
+		_add_progress()
+	_add_stats()
+	_add_right_page()
+	_add_stamp_and_save()
+	_add_strap()
 
-func _add_last_throw() -> void:
+func _add_progress() -> void:
+	_add(_content, Ink.rect(Vector2.ZERO, Vector2(244, 1), Ink.HAIRLINE), Vector2(52, 124))
+	_txt("Difficulty", Vector2(52, 136), 8, Ink.MUTED)
+	_txt("DC %d" % wave.dc, Vector2(52, 144), 32, Ink.WAX, true, "DC")
+	_txt("Progress", Vector2(180, 136), 8, Ink.MUTED)
+	var p := _txt(str(wave.progress), Vector2(180, 144), 32, Ink.INK, true, "Progress")
+	var w := Ink.font(true).get_string_size(p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
+	_txt("/ %d" % wave.dc, Vector2(180 + w + 6, 158), 16, Ink.MUTED)
+	var t := Tally.new()
+	t.set_progress(wave.progress, wave.dc)
+	_add(_content, t, Vector2(52, 186), "Tally")
+	_add(_content, Ink.rect(Vector2.ZERO, Vector2(244, 1), Ink.HAIRLINE), Vector2(52, 216))
+
+func _pips(x: int, total: int, left: int) -> void:
+	for i in total:
+		var p := Panel.new()
+		p.size = Vector2(8, 8)
+		p.add_theme_stylebox_override("panel", Ink.box(Ink.INK) if i < left else Ink.box(Color(0, 0, 0, 0), Ink.MUTED, 1))
+		_add(_content, p, Vector2(x + i * 12, 242))
+
+func _add_stats() -> void:
+	for s in [["Throws", 52], ["Rerolls", 116], ["Health", 180], ["Gold", 244]]:
+		_txt(s[0], Vector2(s[1], 228), 8, Ink.MUTED)
+	_pips(52, Wave.THROWS, wave.throws_left)
+	_pips(116, Wave.REROLLS, wave.rerolls_left)
+	var heart := [[0, 1, 1, 0, 1, 1, 0], [1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1], [0, 1, 1, 1, 1, 1, 0], [0, 0, 1, 1, 1, 0, 0], [0, 0, 0, 1, 0, 0, 0]]
+	for y in heart.size():
+		for x in 7:
+			if heart[y][x] == 1:
+				_add(_content, Ink.rect(Vector2.ZERO, Vector2(1, 1), Ink.HEALTH), Vector2(180 + x, 243 + y))
+	_txt("%d/%d" % [run.hp, RunState.MAX_HP], Vector2(192, 240), 12, Ink.INK, true)
+	var coin := Panel.new()
+	coin.size = Vector2(8, 8)
+	var cs := Ink.box(Ink.COIN)
+	cs.set_corner_radius_all(4)
+	coin.add_theme_stylebox_override("panel", cs)
+	_add(_content, coin, Vector2(244, 242))
+	_txt(str(run.gold), Vector2(256, 240), 12, Ink.INK, true)
+
+func _add_right_page() -> void:
+	_txt(wave.encounter.caption as String, Vector2(344, 36), 8, Ink.MUTED, false, "Caption")
+	_add(_content, Ink.rect(Vector2.ZERO, Vector2(244, 124), Ink.INK), Vector2(344, 48))
+	var plate := TextureRect.new()
+	plate.texture = load(wave.encounter.plate as String)
+	plate.size = Vector2(236, 116)
+	plate.stretch_mode = TextureRect.STRETCH_SCALE
+	plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_add(_content, plate, Vector2(348, 52), "Plate")
+	if phase == Phase.DEATH_SAVE:
+		var h := _txt("Sudden death. Pick a die and roll it 3 times. Any max face revives you at 1 health.", Vector2(344, 184), 12, Ink.INK2, false, "Hint")
+		h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		h.custom_minimum_size.x = 244
+		h.size.x = 244
+		return
 	var t := wave.last_throw
 	if t.is_empty():
-		return
-	var parts: Array[String] = []
-	for i in t.dice.size():
-		parts.append(_roll_text(t.dice[i], t.rolls[i]))
-	_box.add_child(_label("Last throw: %s  =  %d" % [", ".join(parts), t.score]))
+		if phase == Phase.WAVE:
+			_txt("Pick up to %d dice and throw." % Wave.MAX_THROW, Vector2(344, 200), 12, Ink.INK2, false, "Hint")
+	else:
+		_txt("Last throw", Vector2(344, 184), 8, Ink.MUTED)
+		var lt := _add(_content, Control.new(), Vector2(344, 200), "LastThrow")
+		for i in t.dice.size():
+			var d := DieTile.new().setup(str(t.rolls[i]), t.dice[i].is_crit(t.rolls[i]), 32)
+			d.pivot_offset = Vector2(16, 16)
+			d.rotation_degrees = -6 if i % 2 == 0 else 8
+			_add(lt, d, Vector2(i * 48, 0))
+			var crit: bool = t.dice[i].is_crit(t.rolls[i])
+			_txt(_roll_text(t.dice[i], t.rolls[i], false), Vector2(344 + i * 48, 244), 8, Ink.WAX if crit else Ink.MUTED)
+		_txt("+%d" % t.score, Vector2(504, 200), 32, Ink.INK, true, "LastScore")
+		_txt("added to progress", Vector2(504, 236), 8, Ink.MUTED)
+	if _outcome_text() != "":
+		_txt(_outcome_text(), Vector2(344, 262), 12, Ink.COIN if wave.is_won() else Ink.HEALTH, false, "Reward")
 
-func _add_hand() -> void:
-	_box.add_child(_label("Hand (select 1-5 dice)"))
+func _outcome_text() -> String:
+	if phase != Phase.WAVE_END:
+		return ""
+	if wave.is_won():
+		return "%d throw%s unused · +%d gold" % [wave.throws_left, "" if wave.throws_left == 1 else "s", wave.gold()]
+	return "Short by %d · −%d health" % [wave.dc - wave.progress, wave.damage()]
+
+func _add_stamp_and_save() -> void:
+	var s: Array = []
+	match phase:
+		Phase.WAVE_END: s = ["Complete", Ink.WAX] if wave.is_won() else ["Failed", Ink.HEALTH]
+		Phase.DEATH_SAVE: s = ["Down", Ink.HEALTH]
+		Phase.OVER: s = ["Fallen", Ink.HEALTH]
+	if not s.is_empty():
+		_add(_content, Stamp.new().setup(s[0], s[1]), Vector2(66, 140), "Stamp")
+	if not save_rolls.is_empty() and save_die != null:
+		var parts: Array[String] = []
+		for v in save_rolls:
+			parts.append(_roll_text(save_die, v))
+		_txt("Death save %s: %s" % [save_die.label(), ", ".join(parts)], Vector2(52, 260), 8, Ink.INK2, false, "SaveResult")
+
+func _add_strap() -> void:
+	if phase == Phase.DEATH_SAVE:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		_add(_content, row, Vector2(66, 304), "SaveDice")
+		for i in run.bag.size():
+			var b := DieTile.new().setup(run.bag[i].label(), false)
+			b.pressed.connect(do_death_save.bind(i))
+			row.add_child(b)
+		return
+	var seal_text := "Throw"
+	match phase:
+		Phase.WAVE_END: seal_text = "Turn"
+		Phase.ROUND_END: seal_text = "Next"
+		Phase.OVER: seal_text = "Again"
+	var seal := SealButton.new()
+	seal.text = seal_text
+	if phase == Phase.WAVE:
+		seal.disabled = selected.is_empty() or selected.size() > Wave.MAX_THROW or wave.throws_left == 0
+		seal.pressed.connect(throw_selected)
+	else:
+		seal.pressed.connect(new_run if phase == Phase.OVER else next)
+	_add(_content, seal, Vector2(456, 296), "ThrowButton")
+	if phase != Phase.WAVE:
+		return
+	var n := wave.hand.size()
+	var x := 270 - (n * 52 - 12) / 2
+	for i in n:
+		if selected.has(i):
+			_add(_content, Ink.rect(Vector2.ZERO, Vector2(40, 40), Color.BLACK), Vector2(x + i * 52, 304))
 	var hand := HBoxContainer.new()
-	for i in wave.hand.size():
-		var picked := selected.has(i)
-		var b := _button(("[%s]" if picked else "%s") % wave.hand[i].label(), toggle.bind(i))
+	hand.add_theme_constant_override("separation", 12)
+	hand.custom_minimum_size = Vector2(0, 44)
+	_add(_content, hand, Vector2(x, 300), "Hand")
+	for i in n:
+		var up := selected.has(i)
+		var b := DieTile.new().setup(wave.hand[i].label(), up)
+		b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if up else Control.SIZE_SHRINK_END
+		b.pressed.connect(toggle.bind(i))
 		hand.add_child(b)
-	_box.add_child(hand)
-	var row := HBoxContainer.new()
-	row.add_child(_button("Throw", throw_selected, selected.is_empty() or selected.size() > Wave.MAX_THROW or wave.throws_left == 0))
-	row.add_child(_button("Reroll", reroll_selected, selected.is_empty() or wave.rerolls_left == 0 or wave.draw_pile.is_empty()))
-	_box.add_child(row)
-
-func _add_save_result() -> void:
-	if save_rolls.is_empty() or save_die == null:
-		return
-	var parts: Array[String] = []
-	for v in save_rolls:
-		parts.append(_roll_text(save_die, v))
-	_box.add_child(_label("Death save (%s): %s" % [save_die.label(), ", ".join(parts)]))
+	_txt("%d in bag" % wave.draw_pile.size(), Vector2(x + n * 52, 318), 8, Ink.MUTED)
+	var rr := Button.new()
+	rr.text = "Reroll"
+	rr.flat = true
+	rr.focus_mode = Control.FOCUS_NONE
+	rr.disabled = selected.is_empty() or wave.rerolls_left == 0 or wave.draw_pile.is_empty()
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color"]:
+		rr.add_theme_color_override(c, Ink.HAIRLINE)
+	rr.pressed.connect(reroll_selected)
+	_add(_content, rr, Vector2(528, 318), "RerollButton")
+	var w := Ink.font().get_string_size("Reroll", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	_add(rr, Ink.rect(Vector2.ZERO, Vector2(w, 1), Ink.HAIRLINE), Vector2(8, 22))
