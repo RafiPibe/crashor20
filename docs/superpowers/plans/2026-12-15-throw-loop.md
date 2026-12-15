@@ -163,4 +163,5 @@ Screen (plain Controls, built in code like today):
 - **Design decision pending:** with a 10-die bag and 5 dice per throw, two throws empty the hand, so the 3-throw limit and "save dice for later" rarely matter (simulation: most losses from round 2 on are the hand running out). Options: smaller `MAX_THROW` (3–4), bigger bag, or smaller hand.
 - Rerolling more dice than the draw pile holds can draw a just-rerolled die back; refuse when `indices.size() > draw_pile.size()`.
 - Shop must add new `Die` instances (`Wave` removes thrown dice by object identity).
+- Give each wave a named check as its title (e.g. "Break the seal — DC 20"), requested by the user.
 - Test gaps: failed-death-save smoke test, OVER screen content, boss → save → ROUND_END, round-score accumulation, reroll invalid-input cases.
