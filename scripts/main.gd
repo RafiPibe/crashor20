@@ -25,11 +25,11 @@ func _ready() -> void:
 
 func new_run() -> void:
 	run = RunState.new_run()
-	save_die = null
-	save_rolls.clear()
 	_start_wave()
 
 func _start_wave() -> void:
+	save_die = null
+	save_rolls.clear()
 	wave = run.start_wave(rng)
 	selected.clear()
 	phase = Phase.WAVE

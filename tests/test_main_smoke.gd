@@ -92,3 +92,15 @@ func test_invalid_actions_ignored() -> void:
 	T.eq(m.selected.size(), 0, "selection cleared")
 	m.free()
 	T.done()
+
+func test_death_save_display_clears() -> void:
+	var m := _main(3)
+	m.run.hp = 1
+	_lose_wave(m)
+	m.do_death_save(0)
+	T.eq(m.save_rolls.size(), 3, "save rolls shown on wave end")
+	m.next()
+	T.eq(m.save_rolls.size(), 0, "cleared on next wave")
+	T.eq(m.save_die, null, "die cleared on next wave")
+	m.free()
+	T.done()
