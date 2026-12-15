@@ -43,3 +43,78 @@ func test_death_save_once_per_run() -> void:
 	T.ok(not r.can_death_save(), "no second save")
 	T.ok(r.is_dead(), "dead")
 	T.done()
+
+func test_starting_bag() -> void:
+	var r := RunState.new_run()
+	var labels: Array[String] = []
+	for d in r.bag:
+		labels.append(d.label())
+	T.eq(labels, ["d4", "d4", "d6", "d6", "d6", "d8", "d8", "d10", "d12", "d20"] as Array[String], "labels")
+	T.ok(not is_same(r.bag[0], r.bag[1]), "distinct objects")
+	T.ok(not is_same(r.bag[2], r.bag[3]), "distinct objects")
+	T.done()
+
+func test_start_wave_uses_round_dc() -> void:
+	var r := RunState.new_run()
+	var w := r.start_wave(RandomNumberGenerator.new())
+	T.eq(w.dc, 20, "wave 1 dc")
+	T.eq(w.name, "Wave 1", "wave 1 name")
+	r.wave_index = 2
+	r.round_num = 2
+	w = r.start_wave(RandomNumberGenerator.new())
+	T.eq(w.dc, 64, "round 2 boss dc")
+	T.eq(w.name, "Boss", "boss name")
+	T.done()
+
+func _fixed_bag(r: RunState, face: int) -> void:
+	r.bag.clear()
+	for i in 10:
+		r.bag.append(Die.from_faces([face] as Array[int]))
+
+func test_finish_won_wave() -> void:
+	var r := RunState.new_run()
+	_fixed_bag(r, 5)
+	var rng := RandomNumberGenerator.new()
+	var w := r.start_wave(rng)
+	w.throw([0, 1] as Array[int], rng)
+	T.ok(w.is_won(), "won")
+	r.finish_wave(w)
+	T.eq(r.gold, 2, "gold")
+	T.eq(r.round_score, 20, "score")
+	T.eq(r.hp, 10, "hp")
+	T.eq(r.wave_index, 1, "next wave")
+	T.done()
+
+func test_finish_lost_wave() -> void:
+	var r := RunState.new_run()
+	_fixed_bag(r, 3)
+	var rng := RandomNumberGenerator.new()
+	var w := r.start_wave(rng)
+	for i in 3:
+		w.throw([0] as Array[int], rng)
+	T.eq(w.progress, 18, "progress")
+	r.finish_wave(w)
+	T.eq(r.hp, 9, "hp")
+	T.eq(r.gold, 0, "gold")
+	T.eq(r.round_score, 18, "score")
+	T.done()
+
+func test_round_rollover() -> void:
+	var r := RunState.new_run()
+	_fixed_bag(r, 5)
+	var rng := RandomNumberGenerator.new()
+	for i in 3:
+		var w := r.start_wave(rng)
+		for j in 5:
+			if w.is_over():
+				break
+			w.throw([j] as Array[int], rng)
+		r.finish_wave(w)
+	T.ok(r.round_complete(), "round complete")
+	var g := r.gold
+	r.start_next_round()
+	T.eq(r.round_num, 2, "round 2")
+	T.eq(r.wave_index, 0, "wave reset")
+	T.eq(r.round_score, 0, "score reset")
+	T.eq(r.gold, g, "gold kept")
+	T.done()
