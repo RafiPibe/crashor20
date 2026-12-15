@@ -36,6 +36,19 @@ func test_die_tile() -> void:
 	d.free()
 	T.done()
 
+func test_die_shapes() -> void:
+	for n in [4, 6, 8, 10, 12, 20]:
+		var d := DieTile.new().setup("d%d" % n, false, 40, n)
+		T.ok(DieTile.SHAPES.has(d.sides), "shape for d%d" % n)
+		d.free()
+	var pct := DieTile.new().setup("d100", false, 40, 100)
+	T.eq(pct.sides, 10, "d100 drawn as a d10")
+	pct.free()
+	var d4 := DieTile.new().setup("d4", false, 40, 4)
+	T.ok(d4.get_theme_stylebox("normal").content_margin_top > 0, "d4 label sits low in the triangle")
+	d4.free()
+	T.done()
+
 func test_seal_disabled() -> void:
 	var b := SealButton.new()
 	var sb := b.get_theme_stylebox("normal") as StyleBoxFlat

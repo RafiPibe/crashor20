@@ -295,7 +295,7 @@ func _add_right_page() -> void:
 		_txt("Last throw", Vector2(344, 184), 8, Ink.MUTED)
 		var lt := _add(_content, Control.new(), Vector2(344, 200), "LastThrow")
 		for i in t.dice.size():
-			var d := DieTile.new().setup(str(t.rolls[i]), t.dice[i].is_crit(t.rolls[i]), 32)
+			var d := DieTile.new().setup(str(t.rolls[i]), t.dice[i].is_crit(t.rolls[i]), 32, t.dice[i].faces.size())
 			d.pivot_offset = Vector2(16, 16)
 			d.rotation_degrees = -6 if i % 2 == 0 else 8
 			_add(lt, d, Vector2(i * 48, 0))
@@ -333,7 +333,7 @@ func _add_strap() -> void:
 		row.add_theme_constant_override("separation", 12)
 		_add(_content, row, Vector2(66, 304), "SaveDice")
 		for i in run.bag.size():
-			var b := DieTile.new().setup(run.bag[i].label(), false)
+			var b := DieTile.new().setup(run.bag[i].label(), false, 40, run.bag[i].faces.size())
 			b.pressed.connect(do_death_save.bind(i))
 			row.add_child(b)
 		return
@@ -354,9 +354,6 @@ func _add_strap() -> void:
 		return
 	var n := wave.hand.size()
 	var x := 270 - int((n * 52 - 12) / 2.0)
-	for i in n:
-		if selected.has(i):
-			_add(_content, Ink.rect(Vector2.ZERO, Vector2(40, 40), Color.BLACK), Vector2(x + i * 52, 304))
 	var hand := HBoxContainer.new()
 	hand.add_theme_constant_override("separation", 12)
 	hand.custom_minimum_size = Vector2(0, 44)
@@ -364,7 +361,8 @@ func _add_strap() -> void:
 	hand.modulate.a = 1.0 if phase == Phase.WAVE else 0.35
 	for i in n:
 		var up := selected.has(i)
-		var b := DieTile.new().setup(wave.hand[i].label(), up)
+		var b := DieTile.new().setup(wave.hand[i].label(), up, 40, wave.hand[i].faces.size())
+		b.lifted = up
 		b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if up else Control.SIZE_SHRINK_END
 		b.disabled = phase != Phase.WAVE
 		b.pressed.connect(toggle.bind(i))

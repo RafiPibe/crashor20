@@ -50,3 +50,6 @@ Stamp: 216×68, 4px border + 1px inner border inset 8px, bold 40 text, transluce
 - Stamp slam: scale 1.4 → 1.0 in 0.12s (no bounce), rotation −10° → −8°, then a 2px shake for 0.1s.
 - Page flip (on `next()` into a new wave or round): a paper leaf hinged at the gutter (x=320) scales x from 1 to −1 over 0.5s ease-in-out with a shadow strip following its edge; page contents swap at the midpoint.
 - Input is ignored while an animation plays. Out of the scene tree (tests) everything is instant.
+
+## Die shapes
+Every die tile (hand, rolled, death save) is drawn as its die's silhouette: d4 triangle (label sits low), d6 square, d8 diamond, d10 and d100 kite with faint facet lines, d12 pentagon, d20 hexagon with a faint inner triangle. Unknown face counts fall back to the square. Selected/crit: die-face fill, 2px wax outline; otherwise paper fill, 2px ink outline. A lifted hand die casts a black shadow of its own shape 4px below.
