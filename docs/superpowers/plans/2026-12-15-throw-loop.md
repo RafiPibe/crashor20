@@ -155,3 +155,12 @@ Screen (plain Controls, built in code like today):
 - [ ] **Step 3:** Rewrite `scripts/main.gd`; delete the old code listed under Files.
 - [ ] **Step 4:** `--import`, run the full suite (expected all pass, pristine), then `$GODOT --path . --quit-after 120` boot check with no ERROR lines.
 - [ ] **Step 5:** Commit `feat: wave-based play screen, remove multi-check turn`.
+
+---
+
+## Deferred to next iteration (from reviews)
+
+- **Design decision pending:** with a 10-die bag and 5 dice per throw, two throws empty the hand, so the 3-throw limit and "save dice for later" rarely matter (simulation: most losses from round 2 on are the hand running out). Options: smaller `MAX_THROW` (3–4), bigger bag, or smaller hand.
+- Rerolling more dice than the draw pile holds can draw a just-rerolled die back; refuse when `indices.size() > draw_pile.size()`.
+- Shop must add new `Die` instances (`Wave` removes thrown dice by object identity).
+- Test gaps: failed-death-save smoke test, OVER screen content, boss → save → ROUND_END, round-score accumulation, reroll invalid-input cases.
