@@ -51,3 +51,21 @@ func test_fail_death_save_game_over_new_run() -> void:
 	T.eq(m.phase, m.Phase.PLAN, "new run plans")
 	_drop(m)
 	T.done()
+
+func test_death_save_display_clears() -> void:
+	var m := _main()
+	m.run.bag[0] = Die.from_faces([5, 5, 5])  # always crits, save always succeeds
+	m.run.take_damage(99)
+	m.roll_all()
+	m.do_death_save(0)
+	T.eq(m.save_rolls.size(), 3, "save rolls kept for the result screen")
+	m.next_encounter()
+	T.eq(m.save_rolls.size(), 0, "cleared on next encounter")
+	T.eq(m.save_die, null, "die cleared on next encounter")
+	m.save_rolls = [5, 5, 5]
+	m.save_die = m.run.bag[0]
+	m.new_run()
+	T.eq(m.save_rolls.size(), 0, "cleared on new run")
+	T.eq(m.save_die, null, "die cleared on new run")
+	_drop(m)
+	T.done()

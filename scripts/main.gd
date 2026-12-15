@@ -40,6 +40,8 @@ func _start_encounter() -> void:
 	assigned.resize(enc.hand.size())
 	assigned.fill(-1)
 	results.clear()
+	save_die = null
+	save_rolls.clear()
 	selected = -1
 	phase = Phase.PLAN
 	_refresh()
