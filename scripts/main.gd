@@ -255,7 +255,7 @@ func _add_strap() -> void:
 	else:
 		seal.pressed.connect(new_run if phase == Phase.OVER else next)
 	_add(_content, seal, Vector2(456, 296), "ThrowButton")
-	if phase != Phase.WAVE:
+	if phase != Phase.WAVE and phase != Phase.WAVE_END:
 		return
 	var n := wave.hand.size()
 	var x := 270 - (n * 52 - 12) / 2
@@ -266,13 +266,17 @@ func _add_strap() -> void:
 	hand.add_theme_constant_override("separation", 12)
 	hand.custom_minimum_size = Vector2(0, 44)
 	_add(_content, hand, Vector2(x, 300), "Hand")
+	hand.modulate.a = 1.0 if phase == Phase.WAVE else 0.35
 	for i in n:
 		var up := selected.has(i)
 		var b := DieTile.new().setup(wave.hand[i].label(), up)
 		b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if up else Control.SIZE_SHRINK_END
+		b.disabled = phase != Phase.WAVE
 		b.pressed.connect(toggle.bind(i))
 		hand.add_child(b)
 	_txt("%d in bag" % wave.draw_pile.size(), Vector2(x + n * 52, 318), 8, Ink.MUTED)
+	if phase != Phase.WAVE:
+		return
 	var rr := Button.new()
 	rr.text = "Reroll"
 	rr.flat = true

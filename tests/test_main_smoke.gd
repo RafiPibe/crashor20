@@ -199,3 +199,15 @@ func test_round_end_and_over() -> void:
 	T.eq([m.phase, m.run.hp], [m.Phase.WAVE, 10], "new run")
 	m.free()
 	T.done()
+
+func test_wave_end_dims_hand() -> void:
+	var m := _main()
+	_sel(m, 2)
+	m.throw_selected()
+	var h := _n(m, "Hand")
+	T.ok(h != null, "hand present")
+	T.ok(is_equal_approx(h.modulate.a, 0.35), "dimmed")
+	T.ok(h.get_children().all(func(b): return b.disabled), "tiles disabled")
+	T.eq(_n(m, "RerollButton"), null, "no reroll")
+	m.free()
+	T.done()
