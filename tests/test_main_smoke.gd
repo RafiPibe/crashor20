@@ -62,7 +62,7 @@ func test_death_save_display_clears() -> void:
 	m.next_encounter()
 	T.eq(m.save_rolls.size(), 0, "cleared on next encounter")
 	T.eq(m.save_die, null, "die cleared on next encounter")
-	m.save_rolls = [5, 5, 5]
+	m.save_rolls.append(5)
 	m.save_die = m.run.bag[0]
 	m.new_run()
 	T.eq(m.save_rolls.size(), 0, "cleared on new run")
